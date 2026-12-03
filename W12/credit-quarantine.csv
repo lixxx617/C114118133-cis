@@ -1,0 +1,61 @@
+ID,AGE,MARITAL_STATUS,PAY_0,BILL_AMT1,default,signup_at,LEAK_FUTURE_DEFAULT,_source_row,quarantine_reason
+,61,single,late,18024,0,01/02/2024,0,2,blank_id
+1000,61,single,late,18024,0,01/02/2024,0,3,pay_0_unmapped_late
+1005,unknown,single,late,,1,not-a-date,1,8,pay_0_unmapped_late
+1009,-1,NULL,late,16043,1,not-a-date,1,12,pay_0_unmapped_late
+1011,38,married,2,n/a,0,not-a-date,0,15,exact_duplicate
+1014,24,married,late,,1,2024-01-02T10:00:00Z,1,18,pay_0_unmapped_late
+,unknown,NULL,-1,33271,1,01/02/2024,1,21,blank_id
+1022,unknown,??,2,29588,1,01/02/2024,1,27,exact_duplicate
+1027,,??,late,,1,2024-01-02T10:00:00Z,1,32,pay_0_unmapped_late
+1032,unknown,??,late,,0,01/02/2024,0,37,pay_0_unmapped_late
+1033,unknown,married,-2,,0,2024/01/02 18:00+08:00,0,39,exact_duplicate
+,24,NULL,1,,1,2024-01-02T10:00:00Z,1,40,blank_id
+1038,,married,late,n/a,0,2024/01/02 18:00+08:00,0,44,pay_0_unmapped_late
+1041,,NULL,late,,1,2024/01/02 18:00+08:00,1,47,pay_0_unmapped_late
+1044,37,single,late,n/a,0,2024-01-02T10:00:00Z,0,50,pay_0_unmapped_late
+1044,37,single,late,n/a,0,2024-01-02T10:00:00Z,0,51,exact_duplicate
+,-1,married,1,n/a,0,01/02/2024,0,58,blank_id
+1055,48,??,2,n/a,0,not-a-date,0,63,exact_duplicate
+1065,-1,married,late,n/a,0,01/02/2024,0,73,pay_0_unmapped_late
+1066,,married,1,,1,not-a-date,1,75,exact_duplicate
+,-1,divorced,2,,0,2024/01/02 18:00+08:00,0,77,blank_id
+1072,,NULL,late,,1,not-a-date,1,81,pay_0_unmapped_late
+1077,-1,??,0,n/a,1,not-a-date,1,87,exact_duplicate
+1080,-1,??,late,,1,not-a-date,1,90,pay_0_unmapped_late
+1083,33,NULL,late,41106,1,2024/01/02 18:00+08:00,1,93,pay_0_unmapped_late
+,unknown,single,1,32125,0,2024/01/02 18:00+08:00,0,95,blank_id
+1088,-1,??,2,,0,2024/01/02 18:00+08:00,0,99,exact_duplicate
+1090,unknown,NULL,late,,0,01/02/2024,0,101,pay_0_unmapped_late
+1095,41,NULL,late,12133,0,not-a-date,0,106,pay_0_unmapped_late
+1099,,divorced,-1,n/a,0,2024-01-02T10:00:00Z,0,111,exact_duplicate
+,,??,1,,1,2024/01/02 18:00+08:00,1,114,blank_id
+1103,57,NULL,late,6503,0,2024/01/02 18:00+08:00,0,115,pay_0_unmapped_late
+1105,,??,late,n/a,1,2024-01-02T10:00:00Z,1,117,pay_0_unmapped_late
+1106,unknown,divorced,late,29755,1,2024/01/02 18:00+08:00,1,118,pay_0_unmapped_late
+1109,,divorced,late,n/a,0,not-a-date,0,121,pay_0_unmapped_late
+1110,26,??,late,,0,2024-01-02T10:00:00Z,0,122,pay_0_unmapped_late
+1110,26,??,late,,0,2024-01-02T10:00:00Z,0,123,exact_duplicate
+1112,,NULL,late,n/a,0,not-a-date,0,125,pay_0_unmapped_late
+,-1,married,0,36099,0,2024-01-02T10:00:00Z,0,132,blank_id
+1121,unknown,??,1,30947,0,01/02/2024,0,135,exact_duplicate
+1128,,single,late,n/a,1,2024-01-02T10:00:00Z,1,142,pay_0_unmapped_late
+1130,,divorced,late,n/a,0,2024-01-02T10:00:00Z,0,144,pay_0_unmapped_late
+1131,unknown,married,late,n/a,1,2024-01-02T10:00:00Z,1,145,pay_0_unmapped_late
+1132,-1,divorced,-2,n/a,0,2024/01/02 18:00+08:00,0,147,exact_duplicate
+,63,??,0,,0,2024-01-02T10:00:00Z,0,151,blank_id
+1140,57,NULL,late,n/a,0,2024/01/02 18:00+08:00,0,155,pay_0_unmapped_late
+1143,unknown,divorced,late,27230,1,01/02/2024,1,158,pay_0_unmapped_late
+1143,unknown,divorced,late,27230,1,01/02/2024,1,159,exact_duplicate
+1149,,divorced,late,26758,1,2024-01-02T10:00:00Z,1,165,pay_0_unmapped_late
+,,??,-1,23768,0,2024/01/02 18:00+08:00,0,169,blank_id
+1154,,divorced,-1,n/a,0,01/02/2024,0,171,exact_duplicate
+1159,37,married,late,,1,2024-01-02T10:00:00Z,1,176,pay_0_unmapped_late
+1162,,??,late,n/a,0,2024-01-02T10:00:00Z,0,179,pay_0_unmapped_late
+1165,-1,??,1,n/a,0,not-a-date,0,183,exact_duplicate
+1169,unknown,??,late,n/a,0,2024/01/02 18:00+08:00,0,187,pay_0_unmapped_late
+,-1,married,late,31600,0,2024/01/02 18:00+08:00,0,188,blank_id
+1174,30,single,late,34765,0,not-a-date,0,192,pay_0_unmapped_late
+1176,-1,married,2,,0,2024/01/02 18:00+08:00,0,195,exact_duplicate
+,-1,divorced,0,,0,01/02/2024,0,206,blank_id
+1198,-1,divorced,-2,,0,2024/01/02 18:00+08:00,0,219,exact_duplicate

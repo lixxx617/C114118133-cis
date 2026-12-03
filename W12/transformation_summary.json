@@ -1,0 +1,18 @@
+{
+  "rule_version": "v1.0",
+  "random_seed": 42,
+  "source_file": "credit-dirty.csv",
+  "source_sha256": "bc576bd5b8e1703a49bb9708a57328b5bcf46bf93538fa6a3d81d3a8a9a27697",
+  "output_file": "credit-clean.csv",
+  "output_sha256": "5e5a521419037b3eeca81838f763cddf9da6d31209ac800610d7029f62d720d2",
+  "rows_in": 219,
+  "rows_out": 159,
+  "rows_excluded": 60,
+  "excluded_breakdown": {
+    "pay_0_unmapped_late": 31,
+    "exact_duplicate": 17,
+    "blank_id": 12
+  },
+  "missing_rate_formula": "count(ID, PAY_0, or default is missing) / rows_out",
+  "missing_rate": 0.0
+}
