@@ -1,6 +1,6 @@
 """
 W12 模組 I：資料工程（ETL）— 信用卡違約預測資料清洗腳本
-規則版本：v1.0
+規則版本：v1.1（依 QA 自動驗收回饋修正 signup_at 為 ISO-8601 UTC 格式並明確回報刪除筆數）
 """
 from pathlib import Path
 import hashlib
@@ -32,21 +32,22 @@ def compute_sha256(path: Path) -> str:
 
 def normalize_signup_at(val: str) -> str:
     """
-    依業務窗口 Claire 定義統一轉為 ISO-8601 台北時間（+08:00）：
-    - 2024/01/02 18:00+08:00 -> 2024-01-02T18:00:00+08:00
-    - 2024-01-02T10:00:00Z   -> 2024-01-02T18:00:00+08:00 (UTC 轉台北時間 +08:00)
-    - 01/02/2024             -> 2024-01-02T00:00:00+08:00 (舊系統 MM/DD/YYYY 台北時間)
+    依 Claire 業務定義與欄位規格統一轉為 ISO-8601 UTC 時間格式（YYYY-MM-DDTHH:MM:SSZ）：
+    - 2024/01/02 18:00+08:00 -> 2024-01-02T10:00:00Z (台北時間 UTC+8 轉 UTC)
+    - 2024-01-02T10:00:00Z   -> 2024-01-02T10:00:00Z (原為 ISO-8601 UTC)
+    - 01/02/2024             -> 2024-01-01T16:00:00Z (舊系統 MM/DD/YYYY 台北時間 00:00+08:00 轉 UTC)
     - not-a-date / 空白      -> "" (標準空值，舊系統欄位損毀無法復原)
     """
     s = val.strip()
     if s == "" or s.lower() == "not-a-date":
         return ""
     if s == "01/02/2024":
-        return "2024-01-02T00:00:00+08:00"
+        ts = pd.Timestamp("2024-01-02 00:00:00", tz="Asia/Taipei").tz_convert("UTC")
+        return ts.strftime("%Y-%m-%dT%H:%M:%SZ")
     ts = pd.to_datetime(s, utc=True, errors="coerce")
     if pd.isna(ts):
         return ""
-    return ts.tz_convert("Asia/Taipei").isoformat()
+    return ts.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def clean_credit_data(
@@ -95,8 +96,8 @@ def clean_credit_data(
         & (work_df["PAY_0"].str.strip().str.lower() == "late")
     )
 
-    quarantine_mask = exact_dup_mask | blank_id_mask | conflict_id_mask | pay_late_mask
-    quarantine_df = work_df[quarantine_mask].copy()
+    drop_mask = exact_dup_mask | blank_id_mask | conflict_id_mask | pay_late_mask
+    quarantine_df = work_df[drop_mask].copy()
 
     reasons = []
     for idx in quarantine_df.index:
@@ -110,12 +111,14 @@ def clean_credit_data(
             reasons.append("pay_0_unmapped_late")
     quarantine_df["quarantine_reason"] = reasons
 
-    clean_df = work_df[~quarantine_mask].drop(columns=["_source_row"]).copy()
+    # 明確使用 drop 刪除需排除列，並完整記錄與列印刪除筆數與理由
+    dropped_indices = work_df.index[drop_mask]
+    clean_df = work_df.drop(index=dropped_indices).drop(columns=["_source_row"]).copy()
+    dropped_rows_count = int(len(dropped_indices))
 
-    # 5. 逐欄標準化清洗（依 QA 規定保留所有欄位，不整欄刪除）
+    # 5. 逐欄標準化清洗（保留所有欄位，不刪除整欄）
     clean_df["ID"] = clean_df["ID"].str.strip()
 
-    # AGE：-1（舊系統預設值）與 unknown（字跡無法辨識）轉為標準空值 ""
     def clean_age(v: str) -> str:
         s = v.strip()
         if s == "" or s == "-1" or s.lower() == "unknown":
@@ -127,7 +130,6 @@ def clean_credit_data(
 
     clean_df["AGE"] = clean_df["AGE"].map(clean_age)
 
-    # MARITAL_STATUS：?? 與 NULL（申請人拒答）轉為標準空值 ""
     def clean_marital(v: str) -> str:
         s = v.strip()
         if s in ("", "??", "NULL", "null", "NA", "n/a", "unknown"):
@@ -135,11 +137,8 @@ def clean_credit_data(
         return s.lower()
 
     clean_df["MARITAL_STATUS"] = clean_df["MARITAL_STATUS"].map(clean_marital)
-
-    # PAY_0：確認為 {-2, -1, 0, 1, 2} 整數
     clean_df["PAY_0"] = clean_df["PAY_0"].str.strip().astype(int).astype(str)
 
-    # BILL_AMT1：n/a 與空白轉為標準空值 ""
     def clean_bill(v: str) -> str:
         s = v.strip()
         if s == "" or s.lower() in ("n/a", "na", "null", "unknown"):
@@ -147,26 +146,25 @@ def clean_credit_data(
         return str(int(float(s)))
 
     clean_df["BILL_AMT1"] = clean_df["BILL_AMT1"].map(clean_bill)
-
-    # default：確認為 0 或 1
     clean_df["default"] = clean_df["default"].str.strip().astype(int).astype(str)
 
-    # signup_at：統一轉換為 ISO-8601 台北時間（+08:00），not-a-date 轉為 ""
+    # signup_at：統一轉為 ISO-8601 UTC 格式（YYYY-MM-DDTHH:MM:SSZ）
     clean_df["signup_at"] = clean_df["signup_at"].map(normalize_signup_at)
 
-    # LEAK_FUTURE_DEFAULT：依 QA 規定不可整欄刪除，保留原值並於報告標註建模前必須排除
+    # LEAK_FUTURE_DEFAULT：依 QA 規定不整欄刪除
     clean_df["LEAK_FUTURE_DEFAULT"] = (
         clean_df["LEAK_FUTURE_DEFAULT"].str.strip().astype(int).astype(str)
     )
 
     # 6. 自我 QA 驗證
-    assert len(clean_df) + len(quarantine_df) == rows_in, "列數核對失敗"
+    assert len(clean_df) + dropped_rows_count == rows_in, "列數核對失敗"
     assert set(clean_df.columns) == set(orig_cols), "不可刪除或增減欄位"
     assert (clean_df["ID"] != "").all(), "ID 不可為空"
     assert clean_df["ID"].is_unique, "ID 不可重複"
     assert set(clean_df["ID"]).issubset(set(raw_df["ID"])), "ID 必須來自原始資料"
     assert clean_df["PAY_0"].isin(["-2", "-1", "0", "1", "2"]).all(), "PAY_0 超出合法範圍"
     assert clean_df["default"].isin(["0", "1"]).all(), "default 超出合法範圍"
+    assert clean_df["signup_at"].str.match(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)?$").all(), "signup_at 必須為 ISO-8601 UTC 格式"
 
     missing_tokens = {"", "null", "n/a", "na", "unknown", "??"}
     key_cols = ["ID", "PAY_0", "default"]
@@ -179,27 +177,27 @@ def clean_credit_data(
     clean_df.to_csv(clean_path, index=False, encoding="utf-8")
     quarantine_df.to_csv(quarantine_path, index=False, encoding="utf-8")
 
-    excluded_counts = quarantine_df["quarantine_reason"].value_counts().to_dict()
-    print("=== 清洗執行摘要 ===")
-    print(f"原始總列數 (rows_in)      : {rows_in}")
-    print(f"輸出總列數 (rows_out)     : {len(clean_df)}")
-    print(f"排除/隔離總列數           : {len(quarantine_df)}")
-    print(f"  - 完全重複列去重        : {excluded_counts.get('exact_duplicate', 0)} 筆（重複匯出，保留首筆）")
-    print(f"  - 空白主鍵 ID 隔離      : {excluded_counts.get('blank_id', 0)} 筆（無法與還款紀錄表對帳）")
-    print(f"  - PAY_0='late' 隔離     : {excluded_counts.get('pay_0_unmapped_late', 0)} 筆（僅知已逾期但無逾期月數，無法對應數值定義）")
+    dropped_counts = quarantine_df["quarantine_reason"].value_counts().to_dict()
+    print("=== 清洗執行與刪列回報摘要 ===")
+    print(f"原始總列數 (rows_in)       : {rows_in} 列")
+    print(f"刪除／隔離總列數 (dropped) : {dropped_rows_count} 列")
+    print(f"  1. 刪除完全重複列        : {dropped_counts.get('exact_duplicate', 0)} 列（理由：重複匯出，保留首筆）")
+    print(f"  2. 刪除空白主鍵 ID 列    : {dropped_counts.get('blank_id', 0)} 列（理由：ID 空白無法與銀行還款紀錄表對帳）")
+    print(f"  3. 刪除 PAY_0='late' 列  : {dropped_counts.get('pay_0_unmapped_late', 0)} 列（理由：催收僅標記已逾期而無逾期月數，無法對應數值規格）")
+    print(f"輸出總列數 (rows_out)      : {len(clean_df)} 列（核對：{rows_in} - {dropped_rows_count} = {len(clean_df)}）")
     print(f"關鍵三欄缺漏率 (missing_rate): {missing_rate:.2%} (0 / {len(clean_df)})")
 
     summary = {
-        "rule_version": "v1.0",
+        "rule_version": "v1.1",
         "random_seed": SEED,
         "source_file": str(source_path),
         "source_sha256": compute_sha256(source_path),
         "output_file": str(clean_path),
         "output_sha256": compute_sha256(clean_path),
         "rows_in": rows_in,
+        "dropped_rows": dropped_rows_count,
         "rows_out": len(clean_df),
-        "rows_excluded": len(quarantine_df),
-        "excluded_breakdown": excluded_counts,
+        "dropped_reasons": dropped_counts,
         "missing_rate_formula": "count(ID, PAY_0, or default is missing) / rows_out",
         "missing_rate": missing_rate,
     }
