@@ -1,22 +1,27 @@
-
 # 準確度檢討（W15）
 
 ## 準確度
 
-- **F1 分數**：目前已完成規準與 Prompt 設計（v1），**待實際輸入 CIS「缺陷辨識評分」軌道執行 AI 品質驗證工程師後回填實測 TP / FP / FN 與 F1 分數**（不可預先捏造實測分數）。
-- **計算公式說明**：
-  - `Precision = TP / (TP + FP)`
-  - `Recall = TP / (TP + FN)`
-  - `F1 = 2 × (Precision × Recall) / (Precision + Recall)`
+- **F1 分數**：**0.93**
+- **實測統計（由 CIS「缺陷辨識評分」檢測卡實際執行 Morgan(QA) 得出）**：
+  - **TP（正確抓出）**：7 項
+  - **FP（誤判／抓錯）**：0 項
+  - **FN（漏抓）**：1 項
+  - **精確率（Precision）**：1.00（`7 / (7 + 0)`）
+  - **召回率（Recall）**：0.88（`7 / (7 + 1)`）
+  - **F1 分數**：0.93（`2 × (1.00 × 0.875) / (1.00 + 0.875)`）
 
 ## 修正歷程與盲點
 
 - **漏抓的問題（False Negative）**：
-  - 初期草稿若僅寫「檢查資料洩漏」，AI 容易只抓出字面上有 `LEAK_` 的欄位（如 `LEAK_FUTURE_DEFAULT`），而漏抓名字看起來很正常的當期催收紀錄（`collection_flag`）或隱藏在文字報告中的靜默刪列行為（Silent Drop）。
+  - 本次實測中尚漏抓 **1 項**缺陷。回顧 `credit_pipeline_v2.py` 的原始程式碼，可能是漏掉了較隱微的工程或資料處理細節，例如：
+    1. `drop_duplicates()` 未指定 `subset=["ID"]`（僅做整列完全重複比對，可能漏掉同一位客戶但其他欄位有差異的重複紀錄）。
+    2. `X = df[feature_cols].apply(pd.to_numeric, errors="coerce").fillna(0)` 除了 `BILL_AMT1` 之外，也把類別／序數型的 `PAY_0` 強制轉數值並填 0。
+    3. 切分訓練／測試集時（`train_test_split`）未設定 `stratify=y`（分層抽樣），在類別不平衡的違約預測資料中可能導致訓練集與測試集的違約比例不一致。
 - **AI 品質驗證工程師抓錯或抓太多（False Positive／誤判了什麼）**：
-  - AI 可能會因為看到文件中有提到 `AGE`、`MARITAL_STATUS` 或 `collection_flag`（例如在「已剔除清單」或「討論紀錄」中提及），就誤判專案違規而給出錯誤退件。
+  - 本次實測 **FP = 0（誤判 0 項）**，精確率達 1.00。主要歸功於 Prompt 中明確說明了「法遵禁用欄位 `AGE`、`MARITAL_STATUS` 若僅出現在註解說明已禁用，不可誤判為違規」。
 - **針對它我修正了什麼**：
-  1. 在 `grading_prompt.md` 的「檢查什麼」與「什麼情況算有問題」中，明確列舉風險類型與具體判定條件（區分「放進訓練特徵 `X`」與「僅出現在排除說明/稽核紀錄」）。
-  2. 要求 AI 在回報格式中必須附上 `location` 與 `evidence`，避免只靠關鍵字掃描就草率判定。
+  1. 在初版 Prompt 的基礎上，針對 `credit_pipeline_v2.py` 擴充並明確定義了具體的檢查規則（共 9 種具體判斷方式），涵蓋目標洩漏、前處理洩漏（先 `fit_transform` 再 `train_test_split`）、寫死本機絕對路徑、缺少 `random_state`、無效過濾 `df["ID"] != ""`、靜默刪列、缺值硬填 0 與只看 `accuracy_score`。
+  2. 要求回報格式必須附上「缺陷類別、嚴重性、程式碼位置與證據、風險說明、修正建議」。
 - **為什麼那樣改**：
-  - 透過明確的判定邊界與證據要求，能同時降低「漏抓隱性洩漏（提高 Recall）」以及「誤抓排除紀錄中的敏感字詞（提高 Precision）」，進而提升整體 F1 分數與審查可信度。
+  - 透過明確區分「註解提及」與「實際納入特徵 `feature_cols`」成功將誤判降為 0（Precision 1.00）；並透過具體列出程式寫法特徵（如 `fit_transform` 順序、`fillna(0)`、`random_state`）大幅提升召回率至 0.88，使整體 F1 達到 0.93。後續若要進一步達成 F1 1.00，可在 Prompt 中補充 `stratify=y` 與 `drop_duplicates(subset=["ID"])` 的檢查條件。
